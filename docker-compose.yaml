@@ -1,0 +1,50 @@
+version: "3.9"
+
+services:
+  gui:
+    build:
+      context: ./gui
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./gui:/app
+      - /app/node_modules
+      - /app/src/generated
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+    depends_on:
+      - api
+    command: ["npm", "run", "dev"]
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./api:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - DATABASE_URL=postgresql://driller:super_driller_password123@db:5432/driller?schema=public
+    depends_on:
+      - db
+
+  db:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_USER: driller
+      POSTGRES_PASSWORD: super_driller_password123
+      POSTGRES_DB: driller
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./backend/seed.sql:/docker-entrypoint-initdb.d/seed.sql
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
